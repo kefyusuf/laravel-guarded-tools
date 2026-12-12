@@ -1,5 +1,7 @@
 # Guarded tools for Laravel AI agents
 
+[Adoption roadmap](ROADMAP.md)
+
 When an AI agent answers from business data in a multi-tenant Laravel app, three things must hold on every tool call:
 
 1. **Isolation:** the data comes only from the caller's workspace, and writes stay in it.
