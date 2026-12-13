@@ -145,3 +145,5 @@ Implementation was carried out with [Claude Code](https://claude.com/claude-code
 ## License
 
 [MIT](LICENSE)
+
+[Security policy and private reporting](SECURITY.md).
