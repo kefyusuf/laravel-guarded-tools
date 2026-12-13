@@ -10,9 +10,9 @@ A tool built on this package guarantees, on every call:
 
 The test kit proves these guarantees in your own test suite, with scripted tool calls and no model.
 
-> **Status:** v1.0.0 ([changelog](../../CHANGELOG.md)). Semantic versioning: the public API (the base classes, `Guarded`, `CanonicalToolResult`, the test-kit assertions and the evidence table) changes incompatibly only in a new major version. Classes marked `@internal` are not part of it. The packstub adapter (`GuardedTools\Packstub`, `AssertsGuardedPackstubTools`) is experimental: it follows packstub/agents' own releases and can change in a minor version.
+> **Status:** v1.1.0 ([changelog](../../CHANGELOG.md)). Semantic versioning: the public API (the base classes, `Guarded`, `CanonicalToolResult`, the test-kit assertions and the evidence table) changes incompatibly only in a new major version. Classes marked `@internal` are not part of it. The packstub adapter (`GuardedTools\Packstub`, `AssertsGuardedPackstubTools`) is experimental: it follows packstub/agents' own releases and can change in a minor version.
 
-See the [v1 contract addendum](../../docs/current-contract-v1.md) for tagged versus development behavior. The write table below describes development source: overlapping replay protection and atomic success-evidence storage are not in the v1.0.0 tag.
+See the [v1 contract addendum](../../docs/current-contract-v1.md) for tagged versus development behavior. The write table below describes v1.1.0. Overlapping replay protection and atomic success-evidence storage are not in v1.0.0.
 
 ## Requirements
 
