@@ -91,8 +91,8 @@ final class GuardedCall
                     } else {
                         $validated = $validator->validated();
 
-                        if ($operation !== null && $toolCallId !== null) {
-                            $idempotencyKey = self::idempotencyKey($tool, $toolCallId, $space, $userId);
+                        if ($operation !== null) {
+                            $idempotencyKey = $toolCallId === null ? null : self::idempotencyKey($tool, $toolCallId, $space, $userId);
 
                             try {
                                 // The business write and its success evidence commit together. If another
@@ -101,25 +101,31 @@ final class GuardedCall
                                 return DB::transaction(function () use ($query, $validated, $space, $tool, $source,
                                     $userId, $arguments, $audit, $toolCallId, $idempotencyKey) {
                                     $result = self::invoke($query, $validated, $space);
+                                    if ($result->status === 'error') {
+                                        throw new CanonicalWriteRefusal($result);
+                                    }
 
                                     return self::respond(
                                         $result, $tool, $source, $space, $userId, $arguments, $audit, $toolCallId,
-                                        in_array($result->status, ['ok', 'empty'], true) ? $idempotencyKey : null,
+                                        $idempotencyKey,
                                         throwOnEvidenceFailure: true,
                                     );
                                 });
+                            } catch (CanonicalWriteRefusal $refusal) {
+                                // The business transaction has rolled back; record the original refusal without a key.
+                                $result = $refusal->result;
+                                $audit += ['reason' => 'canonical_write_refusal'];
                             } catch (UniqueConstraintViolationException $exception) {
-                                if (($replay = self::replay($tool, $toolCallId, $space, $userId)) !== null) {
+                                if ($toolCallId !== null && ($replay = self::replay($tool, $toolCallId, $space, $userId)) !== null) {
                                     return $replay;
                                 }
 
                                 throw $exception;
                             }
+                        } else {
+                            // A savepoint keeps the enclosing transaction usable after a failed PostgreSQL query.
+                            $result = DB::transaction(fn () => self::invoke($query, $validated, $space));
                         }
-
-                        // A savepoint: on PostgreSQL a failed query aborts the surrounding transaction,
-                        // and the evidence row below could not be written.
-                        $result = DB::transaction(fn () => self::invoke($query, $validated, $space));
                     }
                 }
             }

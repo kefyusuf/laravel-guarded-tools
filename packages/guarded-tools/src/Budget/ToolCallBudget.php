@@ -2,6 +2,8 @@
 
 namespace GuardedTools\Budget;
 
+use Closure;
+
 /**
  * Counts guarded tool calls in the turn that is running. packstub's TurnStarted
  * resets it, so a long-lived queue worker starts every turn at zero.
@@ -25,6 +27,25 @@ final class ToolCallBudget
         $this->calls = 0;
         $this->writes = 0;
         $this->occurrences = [];
+    }
+
+    /**
+     * Run a fresh synchronous turn and restore the previous turn counters on exit.
+     *
+     * @template T
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public function duringTurn(string $turnId, Closure $callback): mixed
+    {
+        $previous = [$this->turn, $this->calls, $this->writes, $this->occurrences];
+        $this->startTurn($turnId);
+
+        try {
+            return $callback();
+        } finally {
+            [$this->turn, $this->calls, $this->writes, $this->occurrences] = $previous;
+        }
     }
 
     /**

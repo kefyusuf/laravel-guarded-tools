@@ -8,6 +8,7 @@ use App\Ai\Tools\OverBudgetProjects;
 use App\Ai\Tools\RecentTimeEntries;
 use App\Models\Organization;
 use App\Models\User;
+use GuardedTools\Budget\ToolCallBudget;
 use GuardedTools\Guarded;
 use GuardedTools\Testing\AssertsGuardedAiTools;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -62,6 +63,59 @@ class AgencyHoursGuaranteesTest extends TestCase
         $this->entry($this->globex, $brand, $this->managerB, 4, '2026-10-04');
 
         $this->actingInWorkspace($this->managerA, $this->acme);
+    }
+
+    public function test_nested_turn_restores_parent_budget_and_context_on_exit(): void
+    {
+        $budget = app(ToolCallBudget::class);
+        config(['guarded-tools.max_calls_per_turn' => 1, 'guarded-tools.max_writes_per_turn' => 1]);
+
+        Guarded::run($this->managerA, $this->acme, function () use ($budget): void {
+            $parentTurn = $budget->turn();
+            $this->assertTrue($budget->attempt());
+            $this->assertTrue($budget->attemptWrite());
+            $this->assertSame(1, $budget->occurrence('fingerprint'));
+
+            foreach ([false, true] as $throws) {
+                $exception = new RuntimeException('nested callback failed');
+                try {
+                    $result = Guarded::run($this->managerB, $this->globex, function () use ($budget, $parentTurn, $throws, $exception): string {
+                        $this->assertSame($this->managerB, Guarded::user());
+                        $this->assertSame($this->globex, Guarded::workspace());
+                        $this->assertNotSame($parentTurn, $budget->turn());
+                        $this->assertTrue($budget->attempt());
+                        $this->assertTrue($budget->attemptWrite());
+                        $this->assertSame(1, $budget->occurrence('fingerprint'));
+
+                        if ($throws) {
+                            throw $exception;
+                        }
+
+                        return 'nested result';
+                    });
+                    $this->assertFalse($throws);
+                    $this->assertSame('nested result', $result);
+                } catch (RuntimeException $caught) {
+                    $this->assertTrue($throws);
+                    $this->assertSame($exception, $caught);
+                }
+
+                $this->assertSame($this->managerA, Guarded::user());
+                $this->assertSame($this->acme, Guarded::workspace());
+                $this->assertSame($parentTurn, $budget->turn());
+                $this->assertSame(1, $budget->calls());
+                $this->assertSame(1, $budget->writes());
+            }
+
+            $this->assertFalse($budget->attempt());
+            $this->assertFalse($budget->attemptWrite());
+            $this->assertSame(2, $budget->occurrence('fingerprint'));
+        });
+
+        Guarded::run($this->managerA, $this->acme, function () use ($budget): void {
+            $this->assertTrue($budget->attempt());
+            $this->assertTrue($budget->attemptWrite());
+        });
     }
 
     protected function tearDown(): void
