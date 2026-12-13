@@ -1,10 +1,22 @@
 # Order desk: M1a demo
 
-This demo shows a small guarded-tools package used by a Laravel 13 B2B order desk with real Laravel authentication, packstub/agents 1.7.1 and laravel/ai 1.0.1. It demonstrates integration and testable tool guarantees. It is not a pilot and does not prove demand.
+This demo shows a small guarded-tools package used by a Laravel 13 B2B order desk with real Laravel authentication, the locked Packstub and Laravel AI dependencies. It demonstrates integration and testable tool guarantees. It is not a pilot and does not prove demand.
 
 ## Run
 
-Dependencies are already installed. `kefyusuf/laravel-guarded-tools` points to `../packages/guarded-tools`. No Composer manifest changes are needed for this implementation.
+From a fresh checkout, use PHP 8.4, Composer 2 and the PDO SQLite extension. The first install downloads Composer dependencies; the scripted tests make no model requests. The local package is loaded from `../packages/guarded-tools`.
+
+```sh
+cd demo-app
+composer install --no-interaction --no-progress --prefer-dist
+php artisan test --filter='test_tools_are_workspace_bound|test_non_member_is_denied_before_reading_data'
+```
+
+Expect six passing cases: three workspace-bound reads and three non-member refusals before a domain query. Tests use synthetic users and in-memory SQLite; no provider key, seeded file database or web server is required. This is a local demonstration, not completion of [M2 application acceptance](https://github.com/kefyusuf/laravel-guarded-tools/issues/3).
+
+If the demo fails, report the commit or release, PHP/Composer/Laravel versions, the exact failing command or test selector, and sanitized error output. Do not include tenant records or provider keys.
+
+CI also checks that the locked Packstub reference installs from Git, without falling back to a dist archive. For ordinary local use, keep the default dist install.
 
 From `demo-app/`, prepare your local `.env` from `.env.example` if needed, generate an application key if it is empty, and run:
 
