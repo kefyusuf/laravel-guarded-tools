@@ -2,7 +2,7 @@
 
 All notable changes to `kefyusuf/laravel-guarded-tools` are documented here. The package follows [semantic versioning](https://semver.org); while the version is `0.x`, minor releases may change the API.
 
-## 1.1.0 — (date set when tagging)
+## 1.1.0 — 2026-12-14
 
 A minor release with the fixes made on `main` since 1.0.0. It adds one migration.
 
