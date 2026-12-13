@@ -71,6 +71,14 @@ class GuardedWritesTest extends TestCase
         $this->assertWriteNeedsApproval($tool, $this->arguments($tool));
     }
 
+    public function test_write_proposal_uses_the_explicit_workspace_and_restores_context(): void
+    {
+        $otherSales = User::factory()->create(['current_team_id' => $this->teamB->id, 'role' => 'sales']);
+        $this->assertWriteNeedsApproval(AddCustomer::class, $this->arguments(AddCustomer::class), $otherSales, $this->teamB);
+        $this->assertSame($this->sales->id, auth()->id());
+        $this->assertSame($this->teamA->id, Agents::tenant()->getKey());
+    }
+
     #[DataProvider('writeTools')]
     public function test_w2_write_is_bound_to_the_workspace(string $tool): void
     {

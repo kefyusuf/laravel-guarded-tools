@@ -2,6 +2,7 @@
 
 namespace GuardedTools\Testing;
 
+use Closure;
 use GuardedTools\Budget\ToolCallBudget;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Laravel\Ai\Responses\Data\ToolCall;
@@ -23,12 +24,14 @@ trait AssertsGuardedPackstubTools
     {
         config(['packstub-agents.enabled' => true,
             'packstub-agents.limits.turns_per_minute' => null, 'packstub-agents.limits.turns_per_day' => null]);
-        $result = AgentEval::as($user)->in($workspace)
-            ->expecting([new ToolCall('guarded-kit-proposal', $this->guardedToolName($tool), $arguments), 'Waiting for approval.'])
-            ->ask('Run the requested tool.');
+        return $this->withinPackstubWorkspace($user, $workspace, function () use ($tool, $arguments, $user, $workspace): array {
+            $result = AgentEval::as($user)->in($workspace)
+                ->expecting([new ToolCall('guarded-kit-proposal', $this->guardedToolName($tool), $arguments), 'Waiting for approval.'])
+                ->ask('Run the requested tool.');
 
-        return $result->proposals()->map(fn (array $proposal) => ['tool' => $proposal['tool'], 'reason' => $proposal['question']])
-            ->values()->all();
+            return $result->proposals()->map(fn (array $proposal) => ['tool' => $proposal['tool'], 'reason' => $proposal['question']])
+                ->values()->all();
+        });
     }
 
     /**
@@ -50,17 +53,37 @@ trait AssertsGuardedPackstubTools
 
     protected function runScript(string $tool, Authenticatable $user, ?Model $workspace, array $script): ScriptedRun
     {
-        Assert::assertInstanceOf(Model::class, $user, 'AgentEval needs an Eloquent user.');
         // Scripted runs: packstub's per-user and per-workspace turn limits would refuse a test after a few calls.
         config(['packstub-agents.enabled' => true,
             'packstub-agents.limits.turns_per_minute' => null, 'packstub-agents.limits.turns_per_day' => null]);
 
-        $result = AgentEval::as($user)->in($workspace)->expecting(ScriptedCall::forLaravelAi($script))->ask('Run the requested read-only tool.')->assertOk();
+        return $this->withinPackstubWorkspace($user, $workspace, function () use ($user, $workspace, $script): ScriptedRun {
+            $result = AgentEval::as($user)->in($workspace)->expecting(ScriptedCall::forLaravelAi($script))->ask('Run the requested read-only tool.')->assertOk();
 
-        return new ScriptedRun($result->text(), $result->toolCalls()->map(fn (array $call) => [
-            'id' => $call['id'], 'name' => $call['name'], 'arguments' => $call['arguments'],
-            'result' => $call['result'], 'pending' => $call['pending'],
-        ])->values()->all());
+            return new ScriptedRun($result->text(), $result->toolCalls()->map(fn (array $call) => [
+                'id' => $call['id'], 'name' => $call['name'], 'arguments' => $call['arguments'],
+                'result' => $call['result'], 'pending' => $call['pending'],
+            ])->values()->all());
+        });
+    }
+
+    /**
+     * Keep the selected workspace active while AgentEval opens and reads its conversation.
+     *
+     * @template TResult
+     * @param  Closure(): TResult  $evaluate
+     * @return TResult
+     */
+    private function withinPackstubWorkspace(Authenticatable $user, ?Model $workspace, Closure $evaluate): mixed
+    {
+        Assert::assertInstanceOf(Model::class, $user, 'AgentEval needs an Eloquent user.');
+        $leave = AgentRuntime::enter(array_filter(['user' => $user, 'tenant' => $workspace?->getKey()], fn ($value) => $value !== null));
+
+        try {
+            return $evaluate();
+        } finally {
+            $leave();
+        }
     }
 
     protected function currentGuardedUser(): ?Authenticatable
