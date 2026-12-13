@@ -1,0 +1,79 @@
+name: Published consumer smoke
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/published-consumer.yml'
+      - 'demo-app/**'
+      - 'pilots/**'
+      - 'packages/guarded-tools/**'
+  pull_request:
+    paths:
+      - '.github/workflows/published-consumer.yml'
+      - 'demo-app/**'
+      - 'pilots/**'
+      - 'packages/guarded-tools/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: published-consumer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  consumer:
+    name: ${{ matrix.fixture }} (PHP ${{ matrix.php }}, Laravel ${{ matrix.laravel }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { fixture: pilots/agency-hours, php: '8.3', laravel: '12', tests: 'test_kit_guarantees|test_w2_write_is_bound_to_the_workspace' }
+          - { fixture: pilots/neuron-tasks, php: '8.3', laravel: '12', tests: 'test_read_guarantees|test_w2_write_is_bound_to_the_workspace' }
+          - { fixture: pilots/prism-tasks, php: '8.3', laravel: '12', tests: 'test_read_guarantees' }
+          - { fixture: demo-app, php: '8.4', laravel: '13', tests: 'test_tools_are_workspace_bound|test_w2_write_is_bound_to_the_workspace' }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_sqlite, intl
+          tools: composer:v2
+          coverage: none
+      - name: Install the immutable v1.0.0 package outside the checkout
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+          LARAVEL_MAJOR: ${{ matrix.laravel }}
+        run: |
+          cp -R "$FIXTURE" "$RUNNER_TEMP/guarded-consumer"
+          cd "$RUNNER_TEMP/guarded-consumer"
+          php -r '
+            $file = "composer.json";
+            $manifest = json_decode(file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+            unset($manifest["repositories"]);
+            file_put_contents($file, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n");
+          '
+          composer require kefyusuf/laravel-guarded-tools:1.0.0 --no-install --no-scripts --no-interaction --no-progress
+          composer install --prefer-dist --no-interaction --no-progress
+          php -r '
+            require "vendor/autoload.php";
+            if (Composer\InstalledVersions::getPrettyVersion("kefyusuf/laravel-guarded-tools") !== "v1.0.0"
+                || Composer\InstalledVersions::getReference("kefyusuf/laravel-guarded-tools") !== "b128ac290426c0959b4c3d8ad28ad135e5e1c575"
+                || ! str_starts_with(ltrim(Composer\InstalledVersions::getPrettyVersion("laravel/framework"), "v"), getenv("LARAVEL_MAJOR").".")) {
+                fwrite(STDERR, "Unexpected package version, source reference or framework major.\n");
+                exit(1);
+            }
+          '
+      - name: Prove discovery, migrations and guarded calls without a provider
+        env:
+          TEST_FILTER: ${{ matrix.tests }}
+        run: |
+          cd "$RUNNER_TEMP/guarded-consumer"
+          cp .env.example .env
+          php artisan key:generate
+          # The demo XML also references source-package tests outside the app; the installed artifact does not ship those tests.
+          sed -i '/<testsuite name="GuardedTools">/,/<\/testsuite>/d' phpunit.xml
+          php artisan test --filter="$TEST_FILTER"
