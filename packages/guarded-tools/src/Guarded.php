@@ -27,7 +27,8 @@ final class Guarded
 
     /**
      * Run $callback with $user acting in $workspace. Every run starts a fresh tool-call budget,
-     * and the context is cleared afterwards, also when $callback throws.
+     * including a synchronous nested run. The previous actor, workspace and budget are restored
+     * afterwards, also when $callback throws. This does not support overlapping async runs.
      *
      * @template T
      *
@@ -39,10 +40,8 @@ final class Guarded
         [$previousUser, $previousWorkspace] = [self::$user, self::$workspace];
         self::$user = $user;
         self::$workspace = $workspace;
-        app(ToolCallBudget::class)->startTurn((string) Str::uuid());
-
         try {
-            return $callback();
+            return app(ToolCallBudget::class)->duringTurn((string) Str::uuid(), $callback);
         } finally {
             [self::$user, self::$workspace] = [$previousUser, $previousWorkspace];
         }
