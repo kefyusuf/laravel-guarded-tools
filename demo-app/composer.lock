@@ -2829,12 +2829,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/packstub/agents.git",
-                "reference": "e652327eaeee333c5257978903a76d54c666cea0"
+                "reference": "bcc93d4dd2b3ab4447da00c91106392df9673311"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/packstub/agents/zipball/e652327eaeee333c5257978903a76d54c666cea0",
-                "reference": "e652327eaeee333c5257978903a76d54c666cea0",
+                "url": "https://api.github.com/repos/packstub/agents/zipball/bcc93d4dd2b3ab4447da00c91106392df9673311",
+                "reference": "bcc93d4dd2b3ab4447da00c91106392df9673311",
                 "shasum": ""
             },
             "require": {

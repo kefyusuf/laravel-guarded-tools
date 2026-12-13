@@ -88,10 +88,27 @@ jobs:
           tools: composer:v2
           coverage: none
       - run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Verify the locked Packstub source install
+        if: matrix.app == 'demo-app' && matrix.db == 'sqlite'
+        run: |
+          composer reinstall packstub/agents --prefer-source --no-interaction --no-progress
+          php -r '
+            $installed = json_decode(file_get_contents("vendor/composer/installed.json"), true, 512, JSON_THROW_ON_ERROR);
+            foreach ($installed["packages"] as $package) {
+                if ($package["name"] === "packstub/agents" && ($package["installation-source"] ?? null) === "source") {
+                    exit(0);
+                }
+            }
+            fwrite(STDERR, "Packstub was not installed from its locked source.\n");
+            exit(1);
+          '
       - name: The package installs without laravel/ai
         if: matrix.app == 'pilots/neuron-tasks' || matrix.app == 'pilots/prism-tasks'
         run: "! composer show laravel/ai"
       - run: cp .env.example .env && php artisan key:generate
+      - name: Run the documented provider-free demo
+        if: matrix.app == 'demo-app' && matrix.db == 'sqlite'
+        run: php artisan test --filter='test_tools_are_workspace_bound|test_non_member_is_denied_before_reading_data'
       - name: Point tests at ${{ matrix.db }}
         if: matrix.db != 'sqlite'
         run: |
