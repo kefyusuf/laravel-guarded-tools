@@ -201,6 +201,39 @@ class GuardedWritesTest extends TestCase
         $this->assertSame($failed->tool_call_id, $succeeded->tool_call_id);
     }
 
+    public function test_canonical_write_error_rolls_back_and_can_be_retried(): void
+    {
+        Agents::useTools([ReturnsErrorOnceAfterInsertCustomer::class]);
+        ReturnsErrorOnceAfterInsertCustomer::$attempts = 0;
+        $arguments = $this->arguments(AddCustomer::class);
+        $callKey = 'canonical-refusal-retry';
+        $level = DB::connection()->transactionLevel();
+        $beforeCount = DB::table('customers')->count();
+
+        $refusal = $this->executeApprovedWrite(
+            ReturnsErrorOnceAfterInsertCustomer::class, $arguments, $this->sales, $this->teamA, $callKey,
+        );
+
+        $this->assertSame('error', $refusal['status']);
+        $this->assertSame(['code' => 'PolicyDenied'], $refusal['error']);
+        $this->assertSame($beforeCount, DB::table('customers')->count(), 'A canonical refusal must roll back prior SQL.');
+        $this->assertSame($level, DB::connection()->transactionLevel());
+        $failed = DB::table('guarded_tool_evidence')->where('id', $refusal['evidenceId'])->sole();
+        $this->assertSame('error', $failed->status);
+        $this->assertNull($failed->idempotency_key);
+
+        $success = $this->executeApprovedWrite(
+            ReturnsErrorOnceAfterInsertCustomer::class, $arguments, $this->sales, $this->teamA, $callKey,
+        );
+        $replay = $this->executeApprovedWrite(
+            ReturnsErrorOnceAfterInsertCustomer::class, $arguments, $this->sales, $this->teamA, $callKey,
+        );
+        $this->assertSame('ok', $success['status']);
+        $this->assertSame($success['evidenceId'], $replay['evidenceId']);
+        $this->assertSame($beforeCount + 1, DB::table('customers')->count());
+        $this->assertSame(2, ReturnsErrorOnceAfterInsertCustomer::$attempts);
+    }
+
     public function test_w6_successful_write_rolls_back_when_evidence_cannot_be_persisted(): void
     {
         $beforeCount = DB::table('customers')->count();
@@ -317,6 +350,20 @@ class FailsOnceAfterInsertCustomer extends AddCustomer
         }
 
         return $result;
+    }
+}
+
+class ReturnsErrorOnceAfterInsertCustomer extends AddCustomer
+{
+    public static int $attempts = 0;
+
+    public function id(): string { return 'test.canonical-refusal-after-insert'; }
+
+    protected function write(array $arguments, Model $workspace): CanonicalToolResult
+    {
+        $result = parent::write($arguments, $workspace);
+
+        return ++self::$attempts === 1 ? CanonicalToolResult::error('PolicyDenied') : $result;
     }
 }
 
