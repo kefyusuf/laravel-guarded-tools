@@ -6,11 +6,13 @@ A tool built on this package guarantees, on every call:
 
 - the data comes only from the caller's workspace;
 - a failure never looks like data ("0 orders" and "data unavailable" are different results);
-- every result has an evidence record, so a number in an answer can be traced to its source.
+- guarded tool results can link to the evidence recorded for that call; final model text is not independently verified.
 
 The test kit proves these guarantees in your own test suite, with scripted tool calls and no model.
 
 > **Status:** v1.0.0 ([changelog](../../CHANGELOG.md)). Semantic versioning: the public API (the base classes, `Guarded`, `CanonicalToolResult`, the test-kit assertions and the evidence table) changes incompatibly only in a new major version. Classes marked `@internal` are not part of it. The packstub adapter (`GuardedTools\Packstub`, `AssertsGuardedPackstubTools`) is experimental: it follows packstub/agents' own releases and can change in a minor version.
+
+See the [v1 contract addendum](../../docs/current-contract-v1.md) for tagged versus development behavior. The write table below describes development source: overlapping replay protection and atomic success-evidence storage are not in the v1.0.0 tag.
 
 ## Requirements
 
