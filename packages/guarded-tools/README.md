@@ -442,3 +442,5 @@ Tested on SQLite, MySQL 8.4 and PostgreSQL 17, and on four schemas: `team_id` (d
 ## Evidence
 
 Built and tested in `demo-app/` (70 tests), three packstub pilots (25 tests), a laravel/ai pilot (`pilots/agency-hours`, 36 tests), a Neuron AI pilot (`pilots/neuron-tasks`, 32 tests) and a Prism pilot (`pilots/prism-tasks`, 8 tests), on SQLite, MySQL and PostgreSQL, all mutation-checked; evaluated with a live model in 18 read runs and 30 write runs. See `docs/m1a-demo-results.md`, `docs/write-eval-results.md` and `docs/packstub-integration-findings.md`.
+
+[Security policy and private reporting](../../SECURITY.md).
