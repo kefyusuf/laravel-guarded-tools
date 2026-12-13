@@ -4,7 +4,7 @@ When an AI agent answers from business data in a multi-tenant Laravel app, three
 
 1. **Isolation:** the data comes only from the caller's workspace, and writes stay in it.
 2. **Honest failure:** an outage never looks like data. "0 orders" and "orders unavailable" are different results.
-3. **Evidence:** every number in an answer can be traced to the query and source it came from.
+3. **Evidence:** guarded tool results can link to the evidence recorded for that call. This does not independently verify the model’s final answer.
 
 This repository contains a small package that makes these guarantees the default for agent tools on plain [laravel/ai](https://github.com/laravel/ai), on [Neuron AI](https://github.com/neuron-core/neuron-ai), on [Prism](https://github.com/prism-php/prism) (read tools) or on [packstub/agents](https://github.com/packstub/agents), and a test kit that proves them in an app's own test suite.
 
@@ -147,3 +147,5 @@ Implementation was carried out with [Claude Code](https://claude.com/claude-code
 [MIT](LICENSE)
 
 [Security policy and private reporting](SECURITY.md).
+
+[Current v1 contract](docs/current-contract-v1.md) · [Roadmap](ROADMAP.md)
