@@ -2,7 +2,14 @@
 
 All notable changes to `kefyusuf/laravel-guarded-tools` are documented here. The package follows [semantic versioning](https://semver.org); while the version is `0.x`, minor releases may change the API.
 
-## Unreleased
+## 1.1.0 — (date set when tagging)
+
+A minor release with the fixes made on `main` since 1.0.0. It adds one migration.
+
+### Upgrading from 1.0.0
+
+- Run `php artisan migrate`. It adds a nullable, unique `idempotency_key` column to `guarded_tool_evidence`. Only successful approved writes fill it, so existing rows and failed calls are unaffected.
+- Packstub users: the test kit now enters the Packstub runtime the way packstub/agents 1.15 expects. Upgrade the package before moving a test suite to packstub/agents 1.15.
 
 ### Added
 
@@ -13,7 +20,6 @@ All notable changes to `kefyusuf/laravel-guarded-tools` are documented here. The
 - Restore the parent budget and context after synchronous nested guarded runs.
 - Roll back same-connection writes on a canonical error without reserving a successful replay key.
 - Keep the explicit Packstub evaluation workspace until transcript and proposal extraction; the bundled synthetic lanes use Packstub v1.15.0.
-
 - W4 write idempotency is now concurrency-safe: a successful approved write and its evidence commit atomically with a DB-unique idempotency key. An overlapping redelivery rolls back the losing business mutation and replays the stored winner result. Failed writes keep no key and remain retryable.
 
 ### Changed (pilots only, found by the live evals)

@@ -2,7 +2,7 @@
 
 ## Version coverage
 
-The current stable release is v1.0.0. Please reproduce against the latest stable tag when practical, and include the exact tag or commit and adapter in your report. The development branch may contain unreleased fixes or different runtime guarantees; older releases are not independently qualified by current CI. No response-time or backport SLA is promised.
+The current stable release is v1.1.0. Please reproduce against the latest stable tag when practical, and include the exact tag or commit and adapter in your report. The development branch may contain unreleased fixes or different runtime guarantees; older releases are not independently qualified by current CI. No response-time or backport SLA is promised.
 
 ## Report privately
 

@@ -106,9 +106,10 @@ jobs:
         if: matrix.app == 'pilots/neuron-tasks' || matrix.app == 'pilots/prism-tasks'
         run: "! composer show laravel/ai"
       - run: cp .env.example .env && php artisan key:generate
+      # Keep this filter identical to the provider-free demo command in README.md and issue #59.
       - name: Run the documented provider-free demo
         if: matrix.app == 'demo-app' && matrix.db == 'sqlite'
-        run: php artisan test --filter='test_tools_are_workspace_bound|test_non_member_is_denied_before_reading_data'
+        run: php artisan test --filter='test_tools_are_workspace_bound|test_non_member_is_denied_before_reading_data|test_every_outcome_writes_one_evidence_row_with_the_same_shape'
       - name: Point tests at ${{ matrix.db }}
         if: matrix.db != 'sqlite'
         run: |
