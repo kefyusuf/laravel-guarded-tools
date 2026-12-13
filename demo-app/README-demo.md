@@ -9,6 +9,8 @@ From a fresh checkout, use PHP 8.4, Composer 2 and the PDO SQLite extension. The
 ```sh
 cd demo-app
 composer install --no-interaction --no-progress --prefer-dist
+php -r "file_exists('.env') || copy('.env.example', '.env');"
+php artisan key:generate
 php artisan test --filter='test_tools_are_workspace_bound|test_non_member_is_denied_before_reading_data'
 ```
 
