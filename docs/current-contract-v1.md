@@ -4,7 +4,7 @@ This addendum is the reference for v1 API and guarantee scope. It supersedes the
 
 - **Released:** the immutable [v1.0.0 tag](https://github.com/kefyusuf/laravel-guarded-tools/releases/tag/v1.0.0).
 - **Development source:** [main compared with the tag](https://github.com/kefyusuf/laravel-guarded-tools/compare/v1.0.0...main). Unreleased evidence does not qualify the tagged artifact.
-- **Internal acceptance:** [M2 #3](https://github.com/kefyusuf/laravel-guarded-tools/issues/3) remains open. The first HTTP/auth/workspace slice and follow-up write/evidence/migration slices passed, but the technical release and synthetic demo do not close M2 or establish external demand. M3 outreach remains paused.
+- **Internal acceptance:** [M2 #3](https://github.com/kefyusuf/laravel-guarded-tools/issues/3) is complete for the checked-in synthetic applications. The issue records the pinned HTTP, transaction, migration and consumer-install evidence. Internal acceptance does not establish external demand; M3 outreach remains paused.
 
 ## Read guarantees
 
