@@ -74,4 +74,6 @@ jobs:
           cd "$RUNNER_TEMP/guarded-consumer"
           cp .env.example .env
           php artisan key:generate
+          # The demo XML also references source-package tests outside the app; the installed artifact does not ship those tests.
+          sed -i '/<testsuite name="GuardedTools">/,/<\/testsuite>/d' phpunit.xml
           php artisan test --filter="$TEST_FILTER"
