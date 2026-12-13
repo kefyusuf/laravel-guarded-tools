@@ -10,6 +10,10 @@ All notable changes to `kefyusuf/laravel-guarded-tools` are documented here. The
 
 ### Fixed
 
+- Restore the parent budget and context after synchronous nested guarded runs.
+- Roll back same-connection writes on a canonical error without reserving a successful replay key.
+- Keep the explicit Packstub evaluation workspace until transcript and proposal extraction; the bundled synthetic lanes use Packstub v1.15.0.
+
 - W4 write idempotency is now concurrency-safe: a successful approved write and its evidence commit atomically with a DB-unique idempotency key. An overlapping redelivery rolls back the losing business mutation and replays the stored winner result. Failed writes keep no key and remain retryable.
 
 ### Changed (pilots only, found by the live evals)
