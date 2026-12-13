@@ -56,7 +56,7 @@ jobs:
             unset($manifest["repositories"]);
             file_put_contents($file, json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n");
           '
-          composer require kefyusuf/laravel-guarded-tools:1.0.0 --no-install --no-interaction --no-progress
+          composer require kefyusuf/laravel-guarded-tools:1.0.0 --no-install --no-scripts --no-interaction --no-progress
           composer install --prefer-dist --no-interaction --no-progress
           php -r '
             require "vendor/autoload.php";
