@@ -135,6 +135,8 @@ php artisan key:generate
 php artisan test --filter='test_tools_are_workspace_bound|test_non_member_is_denied_before_reading_data|test_every_outcome_writes_one_evidence_row_with_the_same_shape'
 ```
 
+On Windows, the snippet assumes a POSIX shell. In `cmd.exe`, put the `--filter` value in double quotes instead of single quotes (the `|` characters separate filter alternatives; they are not a pipe): `php artisan test --filter="test_tools_are_workspace_bound|test_non_member_is_denied_before_reading_data|test_every_outcome_writes_one_evidence_row_with_the_same_shape"`. If PowerShell splits the filter at a `|`, run the command in `cmd.exe` or a POSIX shell (Git Bash or WSL) instead.
+
 Expect nine passing cases across three read tools: allowed reads stay in their workspace; non-members are denied before a domain query; and tool-level outcomes, including a denial after mid-turn membership revocation, write evidence. Requests rejected by the host before any tool executes do not produce a guarded-tool evidence row.
 
 No provider key, web server, or seeded database is needed for these checks. Report the tested commit, OS, PHP and Composer versions, and result in [#59](https://github.com/kefyusuf/laravel-guarded-tools/issues/59). If blocked, link an issue with the failing command and sanitized output. Never paste secrets or customer data.
