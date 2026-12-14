@@ -123,18 +123,25 @@ Details: [`docs/m1a-demo-results.md`](docs/m1a-demo-results.md), [`docs/pilot-si
 
 ## Run it
 
-Requirements: PHP 8.4, Composer, SQLite.
+### Provider-free demo
 
-```bash
+From a fresh checkout, use PHP 8.4, Composer 2, and PDO SQLite. Composer downloads dependencies on first install; the tests use synthetic data and make no model calls.
+
+```sh
 cd demo-app
-composer install
-cp .env.example .env
+composer install --no-interaction --no-progress --prefer-dist
+php -r "file_exists('.env') || copy('.env.example', '.env');"
 php artisan key:generate
-php artisan migrate --seed
-php artisan test
+php artisan test --filter='test_tools_are_workspace_bound|test_non_member_is_denied_before_reading_data|test_every_outcome_writes_one_evidence_row_with_the_same_shape'
 ```
 
-The same `composer install` and `php artisan test` work in each `pilots/*` app. Tests need no API key. Live commands (`demo:ask`, `demo:eval`, `demo:eval-writes`) need an OpenAI-compatible provider in `.env`; see [`demo-app/README-demo.md`](demo-app/README-demo.md).
+Expect nine passing cases across three read tools: allowed reads stay in their workspace; non-members are denied before a domain query; and tool-level outcomes, including a denial after mid-turn membership revocation, write evidence. Requests rejected by the host before any tool executes do not produce a guarded-tool evidence row.
+
+No provider key, web server, or seeded database is needed for these checks. Report the tested commit, OS, PHP and Composer versions, and result in [#59](https://github.com/kefyusuf/laravel-guarded-tools/issues/59). If blocked, link an issue with the failing command and sanitized output. Never paste secrets or customer data.
+
+### Full tests and live commands
+
+Run `php artisan test` from `demo-app/` for the full suite. For a local seeded database and the optional live commands (`demo:ask`, `demo:eval`, `demo:eval-writes`), see the [demo README](demo-app/README-demo.md). Live commands need an OpenAI-compatible provider; scripted tests do not.
 
 ## Design and verification
 
