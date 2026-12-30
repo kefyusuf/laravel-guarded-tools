@@ -11,10 +11,19 @@ cd demo-app
 composer install --no-interaction --no-progress --prefer-dist
 php -r "file_exists('.env') || copy('.env.example', '.env');"
 php artisan key:generate
-php artisan test --filter='test_tools_are_workspace_bound|test_non_member_is_denied_before_reading_data'
+php artisan test --filter=test_tools_are_workspace_bound
+php artisan test --filter=test_non_member_is_denied_before_reading_data
+php artisan test --filter=test_every_outcome_writes_one_evidence_row_with_the_same_shape
 ```
 
-Expect six passing cases: three workspace-bound reads and three non-member refusals before a domain query. Tests use synthetic users and in-memory SQLite; no provider key, seeded file database or web server is required. This is a local demonstration, not completion of [M2 application acceptance](https://github.com/kefyusuf/laravel-guarded-tools/issues/3).
+Expect three passing cases from each command (nine total): workspace-bound
+reads, non-member refusals before domain reads, and consistent tool-level
+evidence including denial after mid-turn revocation. Host denials before
+tool execution do not create guarded-tool evidence. The tests use synthetic
+users and in-memory SQLite; no provider key, seeded file database or web
+server is required. Internal synthetic [M2 acceptance](https://github.com/kefyusuf/laravel-guarded-tools/issues/3)
+is complete; the [independent first-time trial](https://github.com/kefyusuf/laravel-guarded-tools/issues/59)
+is not. Separate filters avoid pipe quoting issues on Windows.
 
 If the demo fails, report the commit or release, PHP/Composer/Laravel versions, the exact failing command or test selector, and sanitized error output. Do not include tenant records or provider keys.
 
@@ -44,7 +53,7 @@ HETZNER_AI_URL=<OpenAI-compatible API base URL>
 HETZNER_AI_API_KEY=
 ```
 
-Set the key only in your ignored `.env`. The custom `hetzner` provider uses laravel/ai's `openai-compatible` driver. No live requests were made during implementation. The command logs the selected user into the real auth guard, uses `AgentRun::as($user)->in($user->currentTeam)`, prints the answer and stored tool calls with evidence IDs, and restores its previous authentication state. It is a local demo operator command; knowing an email is not an authentication mechanism for a public endpoint. There is no web UI or configured MCP endpoint.
+Set the key only in your ignored `.env`. The custom `hetzner` provider uses laravel/ai's `openai-compatible` driver. Live commands are optional and are not part of the provider-free checks. The command logs the selected user into the real auth guard, uses `AgentRun::as($user)->in($user->currentTeam)`, prints the answer and stored tool calls with evidence IDs, and restores its previous authentication state. It is a local demo operator command; knowing an email is not an authentication mechanism for a public endpoint. There is no web UI or configured MCP endpoint.
 
 ## Seed data and users
 
@@ -77,7 +86,11 @@ Model-facing JSON has exactly `status`, `data`, `error` (null or `{code}`), and 
 
 ## Guarantees and test evidence
 
-These are the checks the written tests are intended to prove. **They have not been executed in the implementation sandbox.** Claude Code must run them and report failures.
+These are selected M1a read guarantees, with their verification boundaries.
+See [current contract](../docs/current-contract-v1.md), the
+[CI workflow](https://github.com/kefyusuf/laravel-guarded-tools/actions/workflows/tests.yml)
+and [internal acceptance](https://github.com/kefyusuf/laravel-guarded-tools/issues/3)
+for revision-specific evidence. The independent usability trial remains separate.
 
 | Guarantee | Written check | Limit |
 |---|---|---|
@@ -97,7 +110,7 @@ These are the checks the written tests are intended to prove. **They have not be
 
 The reusable `AssertsGuardedPackstubTools` trait exposes the five assertions from the brief. Set an authenticated user when calling assertions without an explicit user argument; use distinct nonempty fixtures for workspace checks. Override `guardedToolTables()` for your app's domain tables. For failure checks, the caller must restore the source changed by `breakDataSource` in `finally`.
 
-### Expected test inventory
+### Original M1a read-test inventory (historical subset)
 
 `Tests\Feature\GuardedToolsTest`: 29 cases. The first six methods each run for OrdersSummary, OverdueInvoices and CustomerLookup; the remaining eleven run once.
 
@@ -130,7 +143,9 @@ test_error_has_a_code_and_no_data
 test_added_provenance_preserves_existing_fields_and_original_instance
 ```
 
-The Laravel skeleton's two existing ExampleTest cases are unchanged.
+The original Laravel skeleton's two ExampleTest cases were unchanged in M1a.
+This is not the current full-suite count; use `php artisan test --list-tests`
+and the test source for the current inventory.
 
 ## Upgrade risks
 
@@ -143,9 +158,14 @@ The Laravel skeleton's two existing ExampleTest cases are unchanged.
 
 ## Known gaps
 
-- No PHP, Composer, artisan, tests or live model runs were executed by Codex. Runtime, migration and test results remain unverified until Claude Code runs the commands above.
+- Maintainer and CI runs do not satisfy the independent first-time developer
+  trial in #59. The provider-free and live-model evaluation scopes are distinct.
 - Role/token refusal before `run()` uses packstub's refusal text and does not create package evidence. Calling a hidden tool fails before guarded execution. Canonical/evidence guarantees apply to outcomes reaching `run()`.
 - If evidence setup, serialization or persistence fails, the model receives error/UPSTREAM_UNAVAILABLE, null data and null evidenceId. No partial evidence row is created; successful data is withheld.
 - Scripted text is not a real-model guarantee that the model follows the fail-closed or hidden-capability instructions. Live evaluations remain separate work.
-- This slice adds no run-stopping budget, total deadline, write tools, approvals, UI, MCP endpoint, connectors, retrieval, memory, CI or package publication.
+- A per-tool budget does not stop the entire host run; total deadline and
+  cancellation are host responsibilities. The current demo includes guarded
+  writes and approvals, and CI, but does not provide a production UI, deployed
+  MCP endpoint, connectors, retrieval or memory. See the current contract
+  for the supported transaction and approval paths.
 - The demo has no production retention policy or evidence viewer. Evidence contains private arguments and provenance; access control for any future reader is outside this console-only scope.

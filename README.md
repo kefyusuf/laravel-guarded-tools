@@ -103,7 +103,7 @@ class BillingToolsTest extends TestCase
 | [`packages/guarded-tools`](packages/guarded-tools) | **The package.** Read and write base classes for each platform, canonical `ok` / `empty` / `error` results, a per-turn tool-call budget, evidence records, hidden-capability hints, and a test kit per platform. Start with its [README](packages/guarded-tools/README.md). |
 | [`demo-app`](demo-app) | "Order desk": a B2B demo with two companies, three roles and three tools. Includes `php artisan demo:ask` (live model), `php artisan demo:eval` (18-run read eval) and `php artisan demo:eval-writes` (15-run write eval). |
 | [`pilots`](pilots) | Apps that test the package outside the demo: support desk, clinic and inventory on packstub; agency hours on plain laravel/ai, team tasks on Neuron AI and on Prism, all on Laravel 12. |
-| [`spike-m0`](spike-m0), [`spike-packstub`](spike-packstub) | Throwaway spikes that tested the idea on plain `laravel/ai` and on packstub. Kept as evidence. |
+| [`spike-m0`](spike-m0), [`spike-packstub`](spike-packstub) | Frozen historical evidence for plain `laravel/ai` and packstub; **do not install or run**. See [dependency maintenance](docs/dependency-maintenance.md). |
 | [`docs`](docs) | PRD, spike reports, demo and eval results, pilot simulations. |
 | [`docs/adr`](docs/adr) | The four decisions behind the guarantees, each naming the tests that hold it and the gap that no test covers yet. |
 
@@ -132,10 +132,13 @@ cd demo-app
 composer install --no-interaction --no-progress --prefer-dist
 php -r "file_exists('.env') || copy('.env.example', '.env');"
 php artisan key:generate
-php artisan test --filter='test_tools_are_workspace_bound|test_non_member_is_denied_before_reading_data|test_every_outcome_writes_one_evidence_row_with_the_same_shape'
+php artisan test --filter=test_tools_are_workspace_bound
+php artisan test --filter=test_non_member_is_denied_before_reading_data
+php artisan test --filter=test_every_outcome_writes_one_evidence_row_with_the_same_shape
 ```
 
-On Windows, the snippet assumes a POSIX shell. In `cmd.exe`, put the `--filter` value in double quotes instead of single quotes (the `|` characters separate filter alternatives; they are not a pipe): `php artisan test --filter="test_tools_are_workspace_bound|test_non_member_is_denied_before_reading_data|test_every_outcome_writes_one_evidence_row_with_the_same_shape"`. If PowerShell splits the filter at a `|`, run the command in `cmd.exe` or a POSIX shell (Git Bash or WSL) instead.
+The three independent filters deliberately avoid shell-specific pipe quoting.
+The same commands work in PowerShell, cmd.exe and POSIX shells.
 
 Expect nine passing cases across three read tools: allowed reads stay in their workspace; non-members are denied before a domain query; and tool-level outcomes, including a denial after mid-turn membership revocation, write evidence. Requests rejected by the host before any tool executes do not produce a guarded-tool evidence row.
 
