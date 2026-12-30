@@ -1,3 +1,14 @@
+# Frozen historical spike — do not run
+
+This directory preserves the original experiment and its dependency pins as
+historical evidence only. It is not a maintained demo or supported installation.
+Its lock contains known security advisories, including the pinned
+`laravel/ai 1.0.1`. Do not install, start, deploy, or copy these dependencies
+into another application. Use the [maintained demo](../README.md#run-it)
+instead. See [dependency maintenance](../docs/dependency-maintenance.md).
+
+---
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">

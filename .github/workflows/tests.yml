@@ -40,6 +40,29 @@ jobs:
             echo "Manifests agree\n";
           '
 
+  maintained-lock-audit:
+    name: Maintained demo and pilot Composer lock audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+      - name: Audit all maintained app locks
+        # The two frozen spikes are historical evidence, not installable examples.
+        # See docs/dependency-maintenance.md for the explicit remaining risk.
+        run: |
+          status=0
+          for app in demo-app pilots/support-desk pilots/clinic pilots/inventory pilots/agency-hours pilots/neuron-tasks pilots/prism-tasks; do
+            echo "::group::$app"
+            composer --working-dir="$app" audit --locked --no-interaction || status=1
+            echo "::endgroup::"
+          done
+          exit "$status"
+
   apps:
     name: ${{ matrix.app }} (${{ matrix.db }}, PHP ${{ matrix.php }})
     runs-on: ubuntu-latest
@@ -109,7 +132,10 @@ jobs:
       # Keep this filter identical to the provider-free demo command in README.md and issue #59.
       - name: Run the documented provider-free demo
         if: matrix.app == 'demo-app' && matrix.db == 'sqlite'
-        run: php artisan test --filter='test_tools_are_workspace_bound|test_non_member_is_denied_before_reading_data|test_every_outcome_writes_one_evidence_row_with_the_same_shape'
+        run: |
+          php artisan test --filter=test_tools_are_workspace_bound
+          php artisan test --filter=test_non_member_is_denied_before_reading_data
+          php artisan test --filter=test_every_outcome_writes_one_evidence_row_with_the_same_shape
       - name: Point tests at ${{ matrix.db }}
         if: matrix.db != 'sqlite'
         run: |
